@@ -68,6 +68,11 @@ const SECTIONS: LegalSection[] = [
           creator and would like a course built from your video removed, email{" "}
           <ContactEmail /> with the link and we will take it down.
         </p>
+        <p>
+          Every course on Mentora is public. When you build one, it appears in
+          the course library for everyone, and anyone can open it and learn from
+          it. Your own progress, quiz scores and notes stay yours.
+        </p>
       </>
     ),
   },

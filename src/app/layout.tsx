@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next"
 import type { Metadata } from "next"
 import { Fraunces, Geist_Mono, Knewave, Nunito } from "next/font/google"
 
@@ -33,9 +34,21 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
 })
 
+const description =
+  "Turn any YouTube video or playlist into a course you finish: short lessons, study notes, quizzes and a daily plan."
+
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
   title: { default: "Mentora", template: "%s · Mentora" },
-  description: "Turn any YouTube video or playlist into a course you finish.",
+  description,
+  applicationName: "Mentora",
+  openGraph: {
+    type: "website",
+    siteName: "Mentora",
+    title: "Mentora",
+    description,
+  },
+  twitter: { card: "summary_large_image", title: "Mentora", description },
 }
 
 export default function RootLayout({
@@ -57,6 +70,8 @@ export default function RootLayout({
       <body>
         {children}
         <Toaster />
+        {/* Page views for Vercel's Analytics tab. Sends nothing locally, only on Vercel. */}
+        <Analytics />
       </body>
     </html>
   )

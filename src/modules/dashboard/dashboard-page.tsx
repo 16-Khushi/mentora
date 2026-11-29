@@ -48,7 +48,7 @@ export default async function DashboardPage() {
         </h2>
         <NewCourseForm initialUrl="" />
         <p className="text-center text-sm text-slate-muted">
-          A YouTube video or playlist, up to 3 hours. Mentora turns it into
+          A YouTube video or playlist, up to 20 hours. Mentora turns it into
           lessons, notes and quizzes.
         </p>
       </section>

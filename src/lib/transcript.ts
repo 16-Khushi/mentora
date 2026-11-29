@@ -88,9 +88,9 @@ async function request(path: string): Promise<Response> {
   })
 }
 
-/** Big videos come back as a job: check on it until it's done (up to about a minute). */
+/** Big videos come back as a job: check on it until it's done (up to 3 minutes, for 20-hour videos). */
 async function waitForJob(jobId: string): Promise<JobBody> {
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 120; i++) {
     await sleep(1500)
     const res = await request(`/transcript/${encodeURIComponent(jobId)}`)
     if (!res.ok)

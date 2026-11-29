@@ -15,7 +15,7 @@ export default function AppTabBar() {
       aria-label="App"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-cream/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-md lg:hidden"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-4 px-2">
+      <ul className="mx-auto grid max-w-lg grid-cols-5 px-1">
         {APP_NAV.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href)
           return (

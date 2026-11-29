@@ -13,7 +13,15 @@ export const PROVIDERS = {
 }
 
 /** Pages that need a signed-in learner. Kept in step with the matcher in src/proxy.ts. */
-const PROTECTED = ["/dashboard", "/new", "/courses", "/settings", "/build"]
+const PROTECTED = [
+  "/dashboard",
+  "/new",
+  "/community",
+  "/courses",
+  "/settings",
+  "/build",
+  "/admin",
+]
 
 /**
  * Auth.js: sign in with Google or GitHub. The Drizzle adapter stores users, linked accounts and

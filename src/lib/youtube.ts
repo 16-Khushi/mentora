@@ -1,12 +1,12 @@
 import type { Chapter } from "@/db/schema"
 import type { CourseSource, VideoMeta, YouTubeSource } from "@/types/youtube"
 
-/** Limits for one course. Kept small for the hackathon: a course builds in about a minute. */
+/** Limits for one course. A 20-hour course has 100+ lessons and builds in about 10 minutes. */
 export const LIMITS = {
-  /** Longest total course, in seconds (3 hours). */
-  maxTotalSeconds: 3 * 60 * 60,
+  /** Longest total course, in seconds (20 hours). */
+  maxTotalSeconds: 20 * 60 * 60,
   /** Most videos taken from one playlist. */
-  maxPlaylistVideos: 30,
+  maxPlaylistVideos: 150,
   /** Shortest video worth a lesson. */
   minVideoSeconds: 60,
 }
@@ -273,7 +273,7 @@ export async function fetchCourseSource(
     const [video] = videos
     if (video.durationSeconds > LIMITS.maxTotalSeconds) {
       throw new YouTubeError(
-        "That video is over 3 hours. Try a shorter one, or a playlist of parts."
+        "That video is over 20 hours. Try a shorter one, or a playlist of parts."
       )
     }
     return {
@@ -296,7 +296,7 @@ export async function fetchCourseSource(
   for (const [i, v] of all.entries()) {
     if (totalSeconds + v.durationSeconds > LIMITS.maxTotalSeconds) {
       for (const rest of all.slice(i)) {
-        skipped.push({ id: rest.id, reason: "past the 3-hour course limit" })
+        skipped.push({ id: rest.id, reason: "past the 20-hour course limit" })
       }
       break
     }

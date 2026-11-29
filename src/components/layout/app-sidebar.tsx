@@ -1,6 +1,6 @@
 "use client"
 
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react"
+import { PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -15,15 +15,19 @@ import { SIDEBAR_COOKIE } from "./sidebar-state"
 import UserCard, { type SidebarUser } from "./user-card"
 
 /**
- * Left sidebar on desktop (lg and up); phones get AppTabBar instead. Collapses to a slim rail of
+ * Left sidebar on desktop (lg and up); phones get AppTabBar instead. "New course" is a button
+ * of its own under the logo; the other sections are a list. Collapses to a slim rail of
  * icons with the toggle or ⌘/Ctrl + B, and remembers that in a cookie.
  */
 export default function AppSidebar({
   user,
   initialCollapsed,
+  showAdmin = false,
 }: {
   user: SidebarUser
   initialCollapsed: boolean
+  /** Adds an Admin link for the emails in ADMIN_EMAILS. */
+  showAdmin?: boolean
 }) {
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(initialCollapsed)
@@ -62,19 +66,18 @@ export default function AppSidebar({
         <Link
           href="/dashboard"
           aria-label="Mentora, today"
-          className={cn("rounded-control", !collapsed && "px-3")}
+          className="rounded-control"
         >
-          {collapsed ? (
+          <span className="flex items-center gap-2.5">
             <Image
               src={mark}
               alt=""
               width={40}
               height={40}
-              className="size-10 rounded-[0.7rem]"
+              className="size-10 shrink-0 rounded-[0.7rem]"
             />
-          ) : (
-            <Wordmark className="text-[2.25rem]" />
-          )}
+            {!collapsed && <Wordmark className="text-[2rem]" />}
+          </span>
         </Link>
         <button
           type="button"
@@ -88,9 +91,28 @@ export default function AppSidebar({
         </button>
       </div>
 
-      <nav aria-label="App">
+      <Link
+        href="/new"
+        aria-label={collapsed ? "New course" : undefined}
+        title={collapsed ? "New course" : undefined}
+        aria-current={isActive(pathname, "/new") ? "page" : undefined}
+        className={cn(
+          "-mt-2 flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-ink font-semibold text-white shadow-float transition-colors hover:bg-violet focus-visible:ring-3 focus-visible:ring-violet/40 focus-visible:outline-none",
+          collapsed ? "size-11 self-center" : "px-4"
+        )}
+      >
+        <Plus className="size-5 shrink-0" strokeWidth={2.25} aria-hidden />
+        {!collapsed && "New course"}
+      </Link>
+
+      <nav aria-label="App" className="-mt-3">
         <ul className="flex flex-col gap-1">
-          {APP_NAV.map(({ href, label, icon: Icon }) => {
+          {[
+            ...APP_NAV.filter((item) => item.href !== "/new"),
+            ...(showAdmin
+              ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }]
+              : []),
+          ].map(({ href, label, icon: Icon }) => {
             const active = isActive(pathname, href)
             return (
               <li key={href}>
@@ -103,8 +125,8 @@ export default function AppSidebar({
                     "flex h-11 items-center gap-3 rounded-full font-semibold transition-colors",
                     collapsed ? "justify-center" : "px-4",
                     active
-                      ? "bg-ink text-white"
-                      : "text-slate hover:bg-lavender hover:text-ink"
+                      ? "bg-lavender text-ink"
+                      : "text-slate hover:bg-lavender/60 hover:text-ink"
                   )}
                 >
                   <Icon

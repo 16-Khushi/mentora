@@ -99,10 +99,12 @@ export const buildCourse = inngest.createFunction(
     })
 
     // 2. Captions for every video (cached ones are reused). Videos without captions are dropped.
-    const kept = await step.run("captions", async () => {
-      const withCaptions: string[] = []
-      for (const [i, v] of course.videos.entries()) {
-        const ok = await track(
+    // One step per video, one after another: a 150-video playlist would run past Vercel's
+    // 5-minute limit as a single step, and going in order keeps Supadata's rate limit happy.
+    const kept: string[] = []
+    for (const [i, v] of course.videos.entries()) {
+      const ok = await step.run(`captions-${v.id}`, async () => {
+        const has = await track(
           courseId,
           `captions-${v.id}`,
           `Reading captions: ${v.title}`,
@@ -121,8 +123,7 @@ export const buildCourse = inngest.createFunction(
               ? `${minutes(v.durationSeconds)} of captions`
               : "No captions: left out"
         )
-        if (ok) withCaptions.push(v.id)
-        else {
+        if (!has) {
           await db
             .delete(courseVideos)
             .where(
@@ -135,11 +136,14 @@ export const buildCourse = inngest.createFunction(
         await setCourse(courseId, {
           progress: 2 + Math.round((8 * (i + 1)) / course.videos.length),
         })
-      }
-      if (!withCaptions.length) throw new NonRetriableError(NO_CAPTIONS)
-      await setCourse(courseId, { status: "building", progress: 10 })
-      return withCaptions
-    })
+        return has
+      })
+      if (ok) kept.push(v.id)
+    }
+    if (!kept.length) throw new NonRetriableError(NO_CAPTIONS)
+    await step.run("captions-done", () =>
+      setCourse(courseId, { status: "building", progress: 10 })
+    )
 
     // 3. Plan each video's lessons, side by side.
     const plans = await Promise.all(

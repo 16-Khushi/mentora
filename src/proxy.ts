@@ -9,8 +9,10 @@ export const config = {
     "/login",
     "/dashboard/:path*",
     "/new/:path*",
+    "/community/:path*",
     "/courses/:path*",
     "/settings/:path*",
     "/build/:path*",
+    "/admin/:path*",
   ],
 }

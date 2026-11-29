@@ -86,7 +86,7 @@ export default async function SettingsPage() {
               {name.charAt(0).toUpperCase()}
             </span>
           )}
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-w-[12rem] flex-1 flex-col">
             <span className="truncate text-lg font-bold text-ink">{name}</span>
             <span className="truncate text-slate-muted">{user?.email}</span>
             {providers.length > 0 && (

@@ -297,6 +297,29 @@ ${sliceLines(input.lines, window.from, window.to)}`
 
 /** Long videos are planned in windows about this long, side by side. */
 const WINDOW_SECONDS = 30 * 60
+/** Planning calls running at once for one video. A 20-hour video has 40 windows; sending them
+ *  all together gets Nebius 429s and can run past the 5-minute step limit on retries. */
+const PLAN_CONCURRENCY = 6
+
+/** Like Promise.all over `items`, but at most `limit` calls run at a time. Keeps the order. */
+async function mapLimit<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<R>
+): Promise<R[]> {
+  const out = new Array<R>(items.length)
+  let next = 0
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++
+      out[i] = await fn(items[i])
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, worker)
+  )
+  return out
+}
 
 /**
  * Where to cut a long video into planning windows: evenly, but moved onto a chapter start
@@ -328,8 +351,8 @@ export async function planVideo(input: {
   lines: string
 }): Promise<{ lessons: PlannedLesson[] } & Meta> {
   const windows = planningWindows(input.video)
-  const results = await Promise.all(
-    windows.map((window) => planWindow({ ...input, window }))
+  const results = await mapLimit(windows, PLAN_CONCURRENCY, (window) =>
+    planWindow({ ...input, window })
   )
   const usage = { input: 0, output: 0 }
   for (const r of results) {
@@ -349,25 +372,23 @@ export async function planVideo(input: {
   )
 
   const lessons = (
-    await Promise.all(
-      joined.map(async (lesson) => {
-        if (lesson.endSeconds - lesson.startSeconds <= LESSON.maxSeconds)
-          return [lesson]
-        const again = await planWindow({
-          ...input,
-          window: { from: lesson.startSeconds, to: lesson.endSeconds },
-        }).catch(() => null)
-        if (again) {
-          usage.input += again.usage.input
-          usage.output += again.usage.output
-        }
-        return (again?.data ?? [lesson]).flatMap((piece) =>
-          piece.endSeconds - piece.startSeconds > LESSON.maxSeconds
-            ? splitEvenly(piece)
-            : [piece]
-        )
-      })
-    )
+    await mapLimit(joined, PLAN_CONCURRENCY, async (lesson) => {
+      if (lesson.endSeconds - lesson.startSeconds <= LESSON.maxSeconds)
+        return [lesson]
+      const again = await planWindow({
+        ...input,
+        window: { from: lesson.startSeconds, to: lesson.endSeconds },
+      }).catch(() => null)
+      if (again) {
+        usage.input += again.usage.input
+        usage.output += again.usage.output
+      }
+      return (again?.data ?? [lesson]).flatMap((piece) =>
+        piece.endSeconds - piece.startSeconds > LESSON.maxSeconds
+          ? splitEvenly(piece)
+          : [piece]
+      )
+    })
   ).flat()
 
   return { lessons, model: results[0].model, usage }
@@ -671,10 +692,16 @@ export async function writePlacementTest(input: {
   /** In course order. `notes` (optional) gives the model more to ask about. */
   lessons: { title: string; summary: string; notes?: LessonNotes | null }[]
 }): Promise<{ questions: PlacementQuestion[] } & Meta> {
+  // Notes excerpts shrink as the course grows, so a 100-lesson course still fits one prompt
+  // (about 60k characters of excerpts at most).
+  const excerptChars = Math.max(
+    150,
+    Math.min(700, Math.floor(60_000 / input.lessons.length))
+  )
   const list = input.lessons
     .map((l, i) => {
       const excerpt = l.notes
-        ? `\n   Notes: ${notesToText(l.notes).slice(0, 700)}`
+        ? `\n   Notes: ${notesToText(l.notes).slice(0, excerptChars)}`
         : ""
       return `${i + 1}. ${l.title}: ${l.summary}${excerpt}`
     })
