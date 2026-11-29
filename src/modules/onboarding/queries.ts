@@ -1,6 +1,7 @@
 import { asc, count, eq } from "drizzle-orm"
 
 import { db } from "@/db"
+import { failIfStalled, STALLED_ERROR } from "@/lib/courses"
 import {
   courses,
   courseSteps,
@@ -31,8 +32,14 @@ function stage(steps: Step[], fallback: StepState = "waiting"): Stage {
 
 /** The build screen's view of a course, or null if there's no such course. */
 export async function getBuildState(slug: string): Promise<BuildState | null> {
-  const [course] = await db.select().from(courses).where(eq(courses.slug, slug))
-  if (!course) return null
+  const [found] = await db.select().from(courses).where(eq(courses.slug, slug))
+  if (!found) return null
+  // The build screen polls this, so a build that went quiet turns into "failed, Try again" here.
+  const status = await failIfStalled(found)
+  const course =
+    status === found.status
+      ? found
+      : { ...found, status, error: found.error ?? STALLED_ERROR }
 
   const [steps, lessonRows, [{ quiz }], [{ placement }]] = await Promise.all([
     db
@@ -79,6 +86,7 @@ export async function getBuildState(slug: string): Promise<BuildState | null> {
   return {
     slug: course.slug,
     title: course.title,
+    sourceUrl: course.sourceUrl,
     status: course.status,
     progress: course.progress,
     error: course.error,

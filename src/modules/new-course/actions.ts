@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 
 import { auth } from "@/lib/auth"
 import { startCourse } from "@/lib/courses"
+import { TranscriptError } from "@/lib/transcript"
 import { YouTubeError } from "@/lib/youtube"
 
 export type NewCourseState = { error: string | null; url: string }
@@ -21,7 +22,10 @@ export async function startCourseAction(
   const url = String(formData.get("url") ?? "").trim()
   const session = await auth()
   if (!session?.user?.id)
-    redirect(`/login?callbackUrl=${encodeURIComponent(`/new?url=${url}`)}`)
+    redirect(
+      // The link is encoded on its own too, so a playlist's "&list=…" survives the round trip.
+      `/login?callbackUrl=${encodeURIComponent(`/new?url=${encodeURIComponent(url)}`)}`
+    )
   if (!url) return { error: "Paste a YouTube link first.", url }
 
   let destination: string
@@ -31,6 +35,13 @@ export async function startCourseAction(
   } catch (error) {
     if (error instanceof YouTubeError) return { error: error.message, url }
     console.error("[new-course]", error)
+    if (error instanceof TranscriptError && /credits/i.test(error.message)) {
+      return {
+        error:
+          "We can't read captions right now (our caption service is out of credits). Please try again later.",
+        url,
+      }
+    }
     return {
       error: "Something went wrong on our side. Please try again in a moment.",
       url,

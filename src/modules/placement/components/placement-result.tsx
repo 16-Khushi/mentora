@@ -530,8 +530,14 @@ function LessonGroup({
                     type="button"
                     onClick={() =>
                       startAdding(async () => {
-                        await addLessonBack(slug, l.position)
-                        toast(`Lesson ${l.position} is back in your plan`)
+                        try {
+                          await addLessonBack(slug, l.position)
+                          toast(`Lesson ${l.position} is back in your plan`)
+                        } catch {
+                          toast(
+                            "Couldn't save that. Check your connection and try again."
+                          )
+                        }
                       })
                     }
                     className="flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-violet px-3 text-xs font-bold text-ink hover:bg-lavender focus-visible:ring-3 focus-visible:ring-violet/40 focus-visible:outline-none"

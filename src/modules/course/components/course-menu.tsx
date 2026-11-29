@@ -51,8 +51,12 @@ export default function CourseMenu({
   const savePace = (minutes: number) =>
     start(async () => {
       setShownPace(minutes)
-      await setPace(minutes)
-      toast(`Plan re-packed for ${paceLabel(minutes)} a day`)
+      try {
+        await setPace(minutes)
+        toast(`Plan re-packed for ${paceLabel(minutes)} a day`)
+      } catch {
+        toast("Couldn't save that. Check your connection and try again.")
+      }
     })
 
   const customMinutes = Number(customValue)
@@ -261,7 +265,18 @@ export default function CourseMenu({
               <Button
                 variant="destructive"
                 disabled={leaving}
-                onClick={() => startLeaving(() => leaveCourse(slug))}
+                onClick={() =>
+                  startLeaving(async () => {
+                    // On success the action redirects to My courses.
+                    try {
+                      await leaveCourse(slug)
+                    } catch {
+                      toast(
+                        "Couldn't save that. Check your connection and try again."
+                      )
+                    }
+                  })
+                }
               >
                 {leaving ? "Leaving…" : "Leave course"}
               </Button>

@@ -46,9 +46,16 @@ export default function PlacementTest({
     }
     setError(null)
     startSaving(async () => {
-      // On success the action opens the result page, so only an error comes back.
-      const res = await submitPlacement(slug, next)
-      if (res?.error) setError(res.error)
+      // On success the action opens the result page, so only an error comes back. Answers stay
+      // in state either way, so picking the last answer again retries.
+      try {
+        const res = await submitPlacement(slug, next)
+        if (res?.error) setError(res.error)
+      } catch {
+        setError(
+          "Couldn't save your answers. Check your connection, then pick your answer again to retry."
+        )
+      }
     })
   }
 

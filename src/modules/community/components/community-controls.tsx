@@ -60,8 +60,11 @@ function Option({ value, label }: { value: string; label: string }) {
  */
 export default function CommunityControls({
   view,
+  signedIn,
 }: {
   view: Pick<CommunityView, "length" | "kind" | "hideJoined" | "sort">
+  /** Signed-out visitors have no courses yet, so "Hide courses I've added" is left out. */
+  signedIn: boolean
 }) {
   const router = useRouter()
   const params = useSearchParams()
@@ -131,20 +134,24 @@ export default function CommunityControls({
                   ))}
                 </Menu.RadioGroup>
               </Menu.Group>
-              <Menu.Separator className="my-1.5 h-px bg-line" />
-              <Menu.CheckboxItem
-                checked={view.hideJoined}
-                onCheckedChange={(on) => set("mine", on ? "hide" : "", "")}
-                closeOnClick
-                className={ITEM}
-              >
-                <span className="flex size-4 items-center justify-center">
-                  <Menu.CheckboxItemIndicator>
-                    <Check className="size-4 text-teal-deep" aria-hidden />
-                  </Menu.CheckboxItemIndicator>
-                </span>
-                Hide courses I&apos;ve added
-              </Menu.CheckboxItem>
+              {signedIn && (
+                <>
+                  <Menu.Separator className="my-1.5 h-px bg-line" />
+                  <Menu.CheckboxItem
+                    checked={view.hideJoined}
+                    onCheckedChange={(on) => set("mine", on ? "hide" : "", "")}
+                    closeOnClick
+                    className={ITEM}
+                  >
+                    <span className="flex size-4 items-center justify-center">
+                      <Menu.CheckboxItemIndicator>
+                        <Check className="size-4 text-teal-deep" aria-hidden />
+                      </Menu.CheckboxItemIndicator>
+                    </span>
+                    Hide courses I&apos;ve added
+                  </Menu.CheckboxItem>
+                </>
+              )}
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>

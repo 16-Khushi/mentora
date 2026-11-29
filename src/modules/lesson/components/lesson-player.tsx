@@ -161,9 +161,15 @@ export default function LessonPlayer({
   const save = useCallback(async () => {
     const total = Math.max(initialWatched, seen.current.size)
     if (total <= saved.current) return
+    const before = saved.current
     saved.current = total
-    const done = await saveWatch(lessonId, total)
-    if (done) callbacks.current.onDone?.()
+    try {
+      const done = await saveWatch(lessonId, total)
+      if (done) callbacks.current.onDone?.()
+    } catch {
+      // Offline or a server hiccup: the next save (every few seconds) sends it again.
+      saved.current = before
+    }
   }, [initialWatched, lessonId])
 
   // Create the player.

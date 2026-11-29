@@ -54,18 +54,27 @@ export default function MyNotes({
     setPinned(null)
     start_(async () => {
       changeShown({ add: { id: `new-${Date.now()}`, seconds, body } })
-      const saved = await addLessonNote(lessonId, seconds, body)
+      const saved = await addLessonNote(lessonId, seconds, body).catch(
+        () => null
+      )
       if (saved)
         setList((l) => [...l, saved].sort((a, b) => a.seconds - b.seconds))
-      else toast("Couldn't save that note. Try again.")
+      else {
+        setDraft(body) // keep what they wrote
+        toast("Couldn't save that note. Try again.")
+      }
     })
   }
 
   const remove = (id: string) =>
     start_(async () => {
       changeShown({ remove: id })
-      await deleteLessonNote(id)
-      setList((l) => l.filter((n) => n.id !== id))
+      try {
+        await deleteLessonNote(id)
+        setList((l) => l.filter((n) => n.id !== id))
+      } catch {
+        toast("Couldn't delete that note. Try again.")
+      }
     })
 
   return (

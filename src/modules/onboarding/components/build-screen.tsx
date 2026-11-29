@@ -35,21 +35,37 @@ function headline(s: BuildState) {
  * The live build screen. While Nemotron writes the course it's a night sky with Thena writing and
  * each stage lighting up; once ready it turns to cream with what to do next.
  */
+/** Why the screen stopped asking for updates. */
+type Lost = "signed-out" | "gone" | "unreachable"
+
+/** Failed polls in a row (network or server errors) before we say so; about 30 s. */
+const MAX_MISSES = 20
+
 export default function BuildScreen({ initial }: { initial: BuildState }) {
   const [state, setState] = useState(initial)
-  const finished = state.status === "ready" || state.status === "failed"
+  const [lost, setLost] = useState<Lost | null>(null)
+  const finished =
+    state.status === "ready" || state.status === "failed" || lost !== null
 
   useEffect(() => {
     if (finished) return
     let stopped = false
+    let misses = 0
     const timer = setInterval(async () => {
       try {
         const res = await fetch(`/api/build/${state.slug}`, {
           cache: "no-store",
         })
-        if (res.ok && !stopped) setState((await res.json()) as BuildState)
+        if (stopped) return
+        // Signed out or the course is gone: asking again won't help, so stop and say so.
+        if (res.status === 401) return setLost("signed-out")
+        if (res.status === 404) return setLost("gone")
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        misses = 0
+        setState((await res.json()) as BuildState)
       } catch {
-        // A dropped request: the next tick tries again.
+        // A dropped request or a server hiccup: try again, but not forever.
+        if (++misses >= MAX_MISSES && !stopped) setLost("unreachable")
       }
     }, POLL_MS)
     return () => {
@@ -58,6 +74,7 @@ export default function BuildScreen({ initial }: { initial: BuildState }) {
     }
   }, [finished, state.slug])
 
+  if (lost) return <LostView reason={lost} slug={state.slug} />
   if (state.status === "ready") return <Ready state={state} />
   if (state.status === "failed") return <Failed state={state} />
   return <Building state={state} />
@@ -345,9 +362,65 @@ function Failed({ state }: { state: BuildState }) {
           </p>
         </div>
         <div className="flex flex-wrap justify-center gap-3">
-          <Link href="/new" className={buttonVariants({ size: "lg" })}>
+          {/* /new?url=… submits the link again, which rebuilds a failed course. */}
+          <Link
+            href={`/new?url=${encodeURIComponent(state.sourceUrl)}`}
+            className={buttonVariants({ size: "lg" })}
+          >
+            Try again
+          </Link>
+          <Link
+            href="/new"
+            className={buttonVariants({ size: "lg", variant: "outline" })}
+          >
             Try another link
           </Link>
+        </div>
+      </main>
+    </div>
+  )
+}
+
+const LOST: Record<Lost, { title: string; text: string }> = {
+  "signed-out": {
+    title: "You've been signed out",
+    text: "Sign in again to keep watching the build. It carries on without you.",
+  },
+  gone: {
+    title: "This course no longer exists",
+    text: "It may have been removed. Paste the link again to build it.",
+  },
+  unreachable: {
+    title: "We lost touch with the build",
+    text: "Your connection or our server dropped out. The build carries on; reload to catch up.",
+  },
+}
+
+/** The screen stopped polling: signed out, course gone, or too many failed requests. */
+function LostView({ reason, slug }: { reason: Lost; slug: string }) {
+  const { title, text } = LOST[reason]
+  const action =
+    reason === "signed-out"
+      ? {
+          href: `/login?callbackUrl=${encodeURIComponent(`/build/${slug}`)}`,
+          label: "Sign in",
+        }
+      : reason === "gone"
+        ? { href: "/new", label: "Paste a link" }
+        : { href: `/build/${slug}`, label: "Reload" }
+  return (
+    <div className="flex min-h-dvh flex-col bg-cream">
+      <main className="page-container flex flex-1 flex-col items-center justify-center gap-6 py-10 text-center">
+        <Mascot pose="sleeping" size={200} preload className="w-40" />
+        <div className="flex flex-col items-center gap-3">
+          <h1 className="max-w-[22ch] type-h1 text-ink">{title}</h1>
+          <p className="max-w-[48ch] type-lead">{text}</p>
+        </div>
+        <div className="flex flex-wrap justify-center gap-3">
+          {/* A full page load, so "Reload" really fetches the build again. */}
+          <a href={action.href} className={buttonVariants({ size: "lg" })}>
+            {action.label}
+          </a>
           <Link
             href="/dashboard"
             className={buttonVariants({ size: "lg", variant: "outline" })}

@@ -19,6 +19,7 @@ import {
   useSyncExternalStore,
   useTransition,
 } from "react"
+import { toast } from "sonner"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -106,8 +107,12 @@ export default function LessonView({
   const markDone = () =>
     startMarking(async () => {
       setShownDone(!shownDone)
-      await setLessonDone(lesson.id, !shownDone)
-      setDone(!shownDone)
+      try {
+        await setLessonDone(lesson.id, !shownDone)
+        setDone(!shownDone)
+      } catch {
+        toast("Couldn't save that. Check your connection and try again.")
+      }
     })
 
   const iconLink =

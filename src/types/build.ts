@@ -2,6 +2,8 @@
 export type BuildState = {
   slug: string
   title: string
+  /** The pasted link, for "Try again" after a failed build. */
+  sourceUrl: string
   status: "queued" | "reading" | "building" | "ready" | "failed"
   progress: number
   error: string | null

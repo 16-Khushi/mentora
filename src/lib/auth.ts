@@ -16,7 +16,6 @@ export const PROVIDERS = {
 const PROTECTED = [
   "/dashboard",
   "/new",
-  "/community",
   "/courses",
   "/settings",
   "/build",

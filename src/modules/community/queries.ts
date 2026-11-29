@@ -28,7 +28,7 @@ const LENGTHS: Record<Exclude<LengthFilter, "any">, [number, number]> = {
  * Every finished course, with what a card needs. All courses are public: whoever builds one adds
  * it to the community, and opening one adds it to your own courses.
  */
-async function listAll(userId: string): Promise<CommunityCourse[]> {
+async function listAll(userId: string | null): Promise<CommunityCourse[]> {
   const list = await db
     .select({
       id: courses.id,
@@ -66,10 +66,12 @@ async function listAll(userId: string): Promise<CommunityCourse[]> {
       .from(enrollments)
       .where(inArray(enrollments.courseId, ids))
       .groupBy(enrollments.courseId),
-    db
-      .select({ courseId: enrollments.courseId })
-      .from(enrollments)
-      .where(eq(enrollments.userId, userId)),
+    userId
+      ? db
+          .select({ courseId: enrollments.courseId })
+          .from(enrollments)
+          .where(eq(enrollments.userId, userId))
+      : Promise.resolve([]),
   ])
 
   const joined = new Set(mine.map((m) => m.courseId))
@@ -96,7 +98,7 @@ async function listAll(userId: string): Promise<CommunityCourse[]> {
  * The community list for one view: search, filters and sort, then the first `show` courses.
  * Filtering runs in memory, which is fine at hackathon size (a few hundred courses at most).
  */
-export async function getCommunity(userId: string, view: CommunityView) {
+export async function getCommunity(userId: string | null, view: CommunityView) {
   const all = await listAll(userId)
   const q = view.q.toLowerCase()
 
@@ -132,4 +134,12 @@ export async function getCommunity(userId: string, view: CommunityView) {
     found: matches.length,
     courses: matches.slice(0, view.show),
   }
+}
+
+/** The most-learned finished courses, for the landing page. Newest breaks ties. */
+export async function getPopularCourses(limit = 6) {
+  const all = await listAll(null)
+  return all
+    .sort((a, b) => b.learners - a.learners || b.readyAt - a.readyAt)
+    .slice(0, limit)
 }

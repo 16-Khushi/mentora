@@ -32,8 +32,13 @@ export default function PacePicker({
   const save = (minutes: number) =>
     start(async () => {
       setShown(minutes)
-      await setPace(minutes)
-      toast(`Plans re-packed for ${paceLabel(minutes)} a day`)
+      try {
+        await setPace(minutes)
+        toast(`Plans re-packed for ${paceLabel(minutes)} a day`)
+      } catch {
+        // The optimistic pace snaps back when the transition ends.
+        toast("Couldn't save that. Check your connection and try again.")
+      }
     })
 
   return (

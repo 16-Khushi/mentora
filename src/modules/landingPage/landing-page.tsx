@@ -1,5 +1,6 @@
 import Benefits from "./components/benefits"
 import ClosingSwirl from "./components/closing-swirl"
+import CommunityCourses from "./components/community-courses"
 import Features from "./components/features"
 import FinalCta from "./components/final-cta"
 import Hero from "./components/hero"
@@ -15,6 +16,7 @@ export default function LandingPage() {
       <HowItWorks />
       <MeetThena />
       <Benefits />
+      <CommunityCourses />
       <TrustCards />
       <FinalCta />
       <ClosingSwirl />

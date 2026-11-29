@@ -2,6 +2,7 @@
 
 import { Check, Play, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
+import { toast } from "sonner"
 
 import Mascot from "@/components/mascot"
 import { cn } from "@/lib/utils"
@@ -54,7 +55,9 @@ export default function LessonQuiz({
   useEffect(() => {
     if (!finished || saved.current) return
     saved.current = true
-    void saveQuiz(lessonId, correct, questions.length)
+    saveQuiz(lessonId, correct, questions.length).catch(() =>
+      toast("Couldn't save your quiz score. Check your connection.")
+    )
   }, [finished, correct, lessonId, questions.length])
 
   if (!questions.length) return null

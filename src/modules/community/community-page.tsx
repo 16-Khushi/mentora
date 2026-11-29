@@ -1,6 +1,5 @@
 import { Plus } from "lucide-react"
 import Link from "next/link"
-import { redirect } from "next/navigation"
 
 import Mascot from "@/components/mascot"
 import PastelCard from "@/components/pastel-card"
@@ -61,7 +60,8 @@ function moreHref(p: Search, show: number) {
 
 /**
  * Community: every course anyone has built on Mentora, with search, filters and sort.
- * All state lives in the URL, so a filtered list can be shared or reloaded.
+ * All state lives in the URL, so a filtered list can be shared or reloaded. Open to everyone:
+ * signed-out visitors can browse, and opening a course (or building one) asks them to sign in.
  */
 export default async function CommunityPage({
   searchParams,
@@ -69,9 +69,10 @@ export default async function CommunityPage({
   searchParams: Promise<Search>
 }) {
   const [params, session] = await Promise.all([searchParams, auth()])
-  if (!session?.user?.id) redirect("/login")
+  const userId = session?.user?.id ?? null
   const view = readView(params)
-  const { total, found, courses } = await getCommunity(session.user.id, view)
+  if (!userId) view.hideJoined = false // nothing is "added" yet
+  const { total, found, courses } = await getCommunity(userId, view)
   const filtered =
     view.q !== "" ||
     view.length !== "any" ||
@@ -89,11 +90,15 @@ export default async function CommunityPage({
               See what everyone is <em className="text-violet">learning.</em>
             </>
           }
-          lead="Every course built on Mentora is free for anyone. Open one to add it to your courses."
+          lead={
+            userId
+              ? "Every course built on Mentora is free for anyone. Open one to add it to your courses."
+              : "Every course built on Mentora is free. Sign in to open one and start learning."
+          }
         />
         <Link href="/new" className={buttonVariants({ className: "shrink-0" })}>
           <Plus aria-hidden />
-          New course
+          {userId ? "New course" : "Build a course"}
         </Link>
       </div>
 
@@ -101,7 +106,7 @@ export default async function CommunityPage({
         <div className="flex flex-col gap-3">
           <div className="flex gap-2">
             <CommunitySearch key={view.q} initial={view.q} />
-            <CommunityControls view={view} />
+            <CommunityControls view={view} signedIn={Boolean(userId)} />
           </div>
           <p className="text-sm text-slate-muted" aria-live="polite">
             {filtered
