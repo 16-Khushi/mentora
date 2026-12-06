@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="LIVE_URL">Live app</a> ·
+  <a href="https://www.mentora.study">Live app</a> ·
   <a href="DEMO_VIDEO_URL">Demo video</a> ·
   <a href="https://slayy-hacks.devpost.com/">Slayy Hacks on Devpost</a>
 </p>
@@ -127,10 +127,9 @@ happens. A build that goes quiet is detected and can be restarted with one click
 
 ## Screens
 
-| | |
+| Landing | Community |
 |---|---|
-| ![Landing](docs/screenshots/landing.png) | ![Live build](docs/screenshots/build.png) |
-| ![Lesson](docs/screenshots/lesson.png) | ![Placement result](docs/screenshots/placement.png) |
+| ![Mentora landing page: paste a YouTube link and get a course](docs/screenshots/landing.png) | ![Community: every course built on Mentora, with search, filters and sort](docs/screenshots/community.png) |
 
 ## Run it locally
 
